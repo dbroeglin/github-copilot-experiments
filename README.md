@@ -1,0 +1,108 @@
+# Github Copilot Experiments
+
+GitHub Copilot research experiments, powered by
+[`copilot-experiments`](https://github.com/dbroeglin/github-copilot-lab).
+
+## Layout
+
+```
+experiments/        # Pier JobConfig YAML files
+tasks/              # Harbor/Pier task directories
+jobs/               # Pier job/run outputs (gitignored)
+.apm/               # APM agent context (instructions, skills, prompts)
+```
+
+## Usage
+
+The quickest way to use an unpublished local checkout of the harness is `uvx --from`. Set the
+environment variable to the path of your `github-copilot-lab` checkout, then run the CLI from this
+experiment repo:
+
+```bash
+export COPILOT_EXPERIMENTS_REPO=/path/to/github-copilot-lab
+
+# validate Pier job configs, paths, auth, and backend setup
+uvx --from "$COPILOT_EXPERIMENTS_REPO" copilot-experiments validate
+
+# run for real through Pier (requires Copilot auth and a supported Pier backend)
+uvx --from "$COPILOT_EXPERIMENTS_REPO" copilot-experiments run
+uvx --from "$COPILOT_EXPERIMENTS_REPO" copilot-experiments list
+uvx --from "$COPILOT_EXPERIMENTS_REPO" copilot-experiments show --last
+uvx --from "$COPILOT_EXPERIMENTS_REPO" copilot-experiments chart --last --open
+
+# explore results
+uvx --from "$COPILOT_EXPERIMENTS_REPO" copilot-experiments list
+uvx --from "$COPILOT_EXPERIMENTS_REPO" copilot-experiments inspect <job-name>/<run-id> --agent copilot-cli --trial 1
+uvx --from "$COPILOT_EXPERIMENTS_REPO" copilot-experiments analyze <job-name>/<run-id> --agent copilot-cli --trial 1
+```
+
+In PowerShell, use
+`$env:COPILOT_EXPERIMENTS_REPO = "C:\path\to\github-copilot-lab"` and pass
+`--from $env:COPILOT_EXPERIMENTS_REPO`. If you are iterating on the harness and need to force uv
+to rebuild from the working tree, add `--no-cache` before `--from`.
+
+If you prefer to install the harness into this repo's virtual environment, use the normal uv
+workflow:
+
+```bash
+uv sync
+
+# optional: generate a Pier job config for a cloned DeepSWE checkout
+git clone https://github.com/datacurve-ai/deep-swe vendor/deep-swe
+uv run copilot-experiments deepswe-import vendor/deep-swe --n-tasks 3 --sample-seed 0
+
+# validate Pier job configs, paths, auth, and backend setup
+uv run copilot-experiments validate
+
+# run for real through Pier (requires Copilot auth and a supported Pier backend)
+uv run copilot-experiments run
+uv run copilot-experiments list
+uv run copilot-experiments show --last
+uv run copilot-experiments chart --last --open
+
+# explore results
+uv run copilot-experiments list
+uv run copilot-experiments inspect <job-name>/<run-id> --agent copilot-cli --trial 1
+uv run copilot-experiments analyze <job-name>/<run-id> --agent copilot-cli --trial 1
+```
+
+## Troubleshooting
+
+### `PermissionError` creating a run directory under `jobs/`
+
+The Pier Docker backend runs task containers as `root` and bind-mounts the `jobs/`
+directory, so a completed run can leave `jobs/` (and its contents) owned by `root`. A later
+run started as your normal user then cannot create a new run directory under it, and Pier
+fails with a bare `PermissionError: [Errno 13] Permission denied: '.../jobs/<job-name>'`.
+
+`validate` and `run` now preflight this and report `jobs dir` as not writable with the fix,
+but if you hit it directly, reclaim ownership (or remove the stale output) and retry:
+
+```bash
+sudo chown -R "$(id -u):$(id -g)" jobs   # reclaim ownership, or
+sudo rm -rf jobs                         # discard stale outputs
+```
+
+## Writing experiments
+
+See `tasks/example-fix-bug/` and `experiments/example.yaml`.
+
+Tasks are Harbor/Pier task directories (`instruction.md`, `task.toml`, `environment/`,
+`tests/`). Experiments are Pier `JobConfig` YAML files that choose tasks, agents, models,
+attempts, concurrency, and artifacts. The bundled `copilot-cli` agent runs the real GitHub
+Copilot CLI inside the Pier environment and captures both ATIF and native Copilot
+`events.jsonl` logs.
+
+Runs are written under `jobs/<job-name>/<run-id>/`, where `<job-name>` comes from the stable
+`job_name` in `experiments/*.yaml` and `<run-id>` is a timestamp for one execution.
+Use `copilot-experiments list` to copy selectors. `<job-name>` selects that job's latest run;
+`<job-name>/<run-id>` selects one exact run.
+
+## Agent context (APM)
+
+This repo uses [APM](https://github.com/microsoft/apm) to manage Copilot context.
+
+```bash
+apm install              # resolve declared dependencies
+apm compile -t copilot   # generate .github/copilot-instructions.md
+```
