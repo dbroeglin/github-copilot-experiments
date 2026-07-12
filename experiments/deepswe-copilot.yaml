@@ -1,0 +1,48 @@
+job_name: deepswe-copilot
+jobs_dir: jobs
+n_attempts: 4
+n_concurrent_trials: 1
+agents:
+- name: copilot-cli
+  model_name: mai-code-1-flash-picker 
+  kwargs:
+    reasoning_effort: medium
+  env:
+    COPILOT_TASK_WAIT_TIMEOUT_SECONDS: "1800"
+
+- name: copilot-cli
+  model_name: gpt-5-mini 
+  kwargs:
+    reasoning_effort: medium
+  env:
+    COPILOT_TASK_WAIT_TIMEOUT_SECONDS: "1800"
+
+- name: copilot-cli
+  model_name: gpt-5.6-sol 
+  kwargs:
+    reasoning_effort: medium
+  env:
+    COPILOT_TASK_WAIT_TIMEOUT_SECONDS: "1800"
+
+- name: copilot-cli
+  model_name: gpt-5.6-terra
+  kwargs:
+    reasoning_effort: medium
+  env:
+    COPILOT_TASK_WAIT_TIMEOUT_SECONDS: "1800"
+
+- name: copilot-cli
+  model_name: claude-opus-4.8
+  kwargs:
+    reasoning_effort: medium
+  env:
+    COPILOT_TASK_WAIT_TIMEOUT_SECONDS: "1800"
+
+- name: copilot-cli
+  model_name: claude-sonnet-5
+  kwargs:
+    reasoning_effort: medium
+  env:
+    COPILOT_TASK_WAIT_TIMEOUT_SECONDS: "1800"
+tasks:
+- path: ../../deep-swe/tasks/actionlint-action-pinning-lint
